@@ -1,0 +1,28 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Atmel Studio Solution File, Format Version 11.00
+VisualStudioVersion = 14.0.23107.0
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{E66E83B9-2572-4076-B26E-6BE79FF3018A}") = "Motor_Control_Success", "chessBot\Motor_Control_Success\Motor_Control_Success.cppproj", "{DCE6C7E3-EE26-4D79-826B-08594B9AD897}"
+EndProject
+Project("{E66E83B9-2572-4076-B26E-6BE79FF3018A}") = "ArduinoCore", "chessBot\ArduinoCore\ArduinoCore.cppproj", "{ABF94D7A-E9CE-4C2B-A405-33ECB34A4520}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|AVR = Debug|AVR
+		Release|AVR = Release|AVR
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{DCE6C7E3-EE26-4D79-826B-08594B9AD897}.Debug|AVR.ActiveCfg = Debug|AVR
+		{DCE6C7E3-EE26-4D79-826B-08594B9AD897}.Debug|AVR.Build.0 = Debug|AVR
+		{DCE6C7E3-EE26-4D79-826B-08594B9AD897}.Release|AVR.ActiveCfg = Release|AVR
+		{DCE6C7E3-EE26-4D79-826B-08594B9AD897}.Release|AVR.Build.0 = Release|AVR
+		{ABF94D7A-E9CE-4C2B-A405-33ECB34A4520}.Debug|AVR.ActiveCfg = Debug|AVR
+		{ABF94D7A-E9CE-4C2B-A405-33ECB34A4520}.Debug|AVR.Build.0 = Debug|AVR
+		{ABF94D7A-E9CE-4C2B-A405-33ECB34A4520}.Release|AVR.ActiveCfg = Release|AVR
+		{ABF94D7A-E9CE-4C2B-A405-33ECB34A4520}.Release|AVR.Build.0 = Release|AVR
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+EndGlobal

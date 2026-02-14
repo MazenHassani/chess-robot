@@ -1,0 +1,11 @@
+Thumbs.db
+desktop.ini
+.DS_Store
+.vs/
+Debug/
+*.o
+*.d
+*.elf
+*.lss
+*.map
+*.a

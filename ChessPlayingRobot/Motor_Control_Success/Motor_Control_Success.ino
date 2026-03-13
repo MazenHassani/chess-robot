@@ -26,34 +26,31 @@
 // 5v - IN USE to connect power (5v to 5v)
 //
 // Motor Configuration:
-// Motor 1 is the left motor and Motor 2 is the right motor
-// Note that motor 2 is motor 1 reversed so forward commands are - and reverse + which is why we make the percent value negative
+// Motor 1 is the left motor and Motor 2 is the right motor.
+// Motor 2 is physically wired in reverse, so to drive straight both motors need
+// OPPOSITE sign values: motor1(+pwr) and motor2(-pwr).  See straight() / reverse().
 //
-// TWI Changes:
-// We had to slow the communication rate of the I2C bus from 100 khz to about 9.6 khz it would "look" like the NXT controller to slave devices
-// This was done by modifying the TWI_FREQ constant within our source code
-// Within the Twi.h file, this conditional compilation that controlls the compilation speed, allowed us to do that:
-//     #ifndef TWI_FREQ
-//     #define TWI_FREQ 100000L
-//     #endif
-// It allows us to specify a new speed, we used 37390, or use the existing constant (100000) if one isn't specified.
-// Additionally, the prescalar value had to be changed to 4 within the source code by changing Cbi to Sbi or clear bit value (0) to set bit value (1) 
-// because the way the TWI library previously setup the prescalar, you could only set the baud rate so low.
-// By changing our prescalar value to four, we allowed for a greater scope of accepted values.
-// Here is the modified section of code:
-//    // initialize twi prescalar and bit rate
-//    #if PRESCALAR == 4
-//    sbi(TWSR, TWPS0);	//replaced cbi with sbi
-//    #else
-//    cbi(TWSR, TWPS0); 
-//    #endif
-//    cbi(TWSR, TWPS1);
-//    TWBR = ((F_CPU / TWI_FREQ) - 16) / 2;
-// This changes the speed to become 9615.38 baud because:
-//  using the equation in the twi library to find the TWBR we get:((16,000,000/37390)-16)/2* = 206
-//  then we plug this into the SCL frequency equation which is: 
-//  CPU Clock frequency/16 + 2(TWBR)*4^TWPS = 16,000,000/16 + 2(206) *4^1 = 16,000,000/ 16+ 412 * 4 = 16,000,000/ 16+ 1648= 16,000,000/1664 = 9615.38
-// which allows everything to work because it slows everything down close to the normal operating speed 9600 baud (what the NXT operates at)
+// TWI Clock Hack (KEY DETAIL):
+// The HiTechnic Motor Controller expects I2C at ~9600 baud (NXT native speed).
+// Arduino's default TWI speed is 100 kHz — too fast; the controller ignores it.
+//
+// Fix: define TWI_FREQ=37390 *before* #include <Wire.h> so twi.c picks up our
+// value via its #ifndef guard, then override the prescaler and TWBR in setup().
+//
+// The Arduino TWI library computes TWBR as:
+//   TWBR = ((F_CPU / TWI_FREQ) - 16) / 2  (with prescaler=1)
+//   => ((16,000,000 / 37390) - 16) / 2 ≈ 206
+//
+// But prescaler=1 still gives ~38 kHz.  We need prescaler=4 (TWPS0=1, TWPS1=0).
+// The SCL frequency formula:
+//   F_SCL = F_CPU / (16 + 2 * TWBR * 4^TWPS)
+//         = 16,000,000 / (16 + 2*206*4)
+//         = 16,000,000 / 1664
+//         ≈ 9615 Hz  ✓  (close enough to NXT's 9600 baud)
+//
+// In the modified twi.c we replaced cbi(TWSR, TWPS0) with sbi(TWSR, TWPS0) to
+// set the prescaler to 4 at library init time.  The direct register writes in
+// setup() (TWBR=206; TWSR|=(1<<TWPS0)) serve as a belt-and-suspenders override.
 //
 // Addresses:
 // The device address is not byte shifted, that is happening for us inside the wire library somewhere.
@@ -66,7 +63,9 @@
 // All of the locations above return 8 bytes defined as NUM_BYTES
 // Motor 1 power is at address 0x45 and Motor 2 power at 0x46
 
-#define TWI_FREQ 37390L  // reduce communication rate of I2C bus to 38.4 khz 
+// MUST be defined before Wire.h — twi.c uses #ifndef TWI_FREQ, so this overrides
+// the default 100000L.  Combined with prescaler=4, gives ~9615 Hz SCL.
+#define TWI_FREQ 37390L
 #include <Wire.h>
 
 #define DEVICE_ADDRESS 0x05
@@ -239,8 +238,9 @@ void turnRight(int pwr, long t) //t is in miliseconds
 }
 
 //----------------------------------------------------------------------------------------------------------------------------------------------------------------
-void straight(int pwr, long t) //t is in miliseconds
+void straight(int pwr, long t) //t is in milliseconds
 {
+  // Motor 2 is physically reversed, so -pwr on M2 = same forward direction as +pwr on M1
   motor1and2(pwr, -pwr);
   delay(t);
   stop();
@@ -333,11 +333,14 @@ void exampleRun(void)
 
 void setup()
 {
-  
   Serial.begin(9600);
-  Wire.begin(); // join i2c bus (address optional for master)
-  TWBR=206;
-  TWSR|=(1<<TWPS0);
+  Wire.begin(); // join I2C bus as master (no address needed)
+
+  // TWI clock hack — applied AFTER Wire.begin() so we override whatever the
+  // library initialised.  These two lines are the heart of the NXT impersonation:
+  TWBR = 206;            // Bit-rate register: gives ~9615 Hz with prescaler=4
+  TWSR |= (1 << TWPS0); // Set prescaler to 4 (TWPS[1:0] = 0b01)
+  // Result: F_SCL = 16MHz / (16 + 2*206*4) = 16MHz/1664 ≈ 9615 Hz ≈ NXT speed
 }
 
 void loop()

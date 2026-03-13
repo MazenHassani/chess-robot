@@ -1,11 +1,9 @@
-Thumbs.db
-desktop.ini
-.DS_Store
-.vs/
+# Atmel Studio
+*.atsuo
+*.componentinfo.xml
 Debug/
-*.o
-*.d
-*.elf
-*.lss
-*.map
-*.a
+Release/
+*.cproj.bak
+
+# Arduino
+*.hex
